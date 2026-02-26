@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Tuktuk Hire Manager</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#ffcc00">
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/lucide@0.400.0/dist/umd/lucide.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+
+<body>
+    <div id="app">
+        <!-- Header -->
+        <header>
+            <div class="header-content">
+                <div class="user-profile">
+                    <div class="avatar">🛺</div>
+                    <div class="welcome">
+                        <span>Good Morning,</span>
+                        <h2 id="driver-name">Tuktuk Captain</h2>
+                    </div>
+                </div>
+                <div class="header-actions">
+                    <button id="notification-btn" class="icon-btn"><i data-lucide="bell"></i></button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content (Containers for different tabs) -->
+        <main id="main-content">
+            <!-- Dashboard Tab -->
+            <section id="dashboard" class="page active">
+                <div class="stats-overview">
+                    <div class="stat-card primary">
+                        <span class="label">Today's Earnings</span>
+                        <h1 id="today-income">Rs. 0.00</h1>
+                        <div class="trend up"><i data-lucide="trending-up"></i> +12%</div>
+                    </div>
+                    <div class="stat-grid">
+                        <div class="stat-card">
+                            <span class="label">Trips</span>
+                            <h3 id="today-trips">0</h3>
+                        </div>
+                        <div class="stat-card">
+                            <span class="label">Expenses</span>
+                            <h3 id="today-expenses">Rs. 0</h3>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="action-section meter-actions">
+                    <button id="start-meter-btn" class="main-fab meter-btn">
+                        <i data-lucide="gauge"></i> Start Meter
+                    </button>
+                    <button id="add-trip-btn" class="main-fab secondary-fab">
+                        <i data-lucide="plus"></i> Manual Entry
+                    </button>
+                </div>
+
+                <div class="recent-trips">
+                    <div class="section-header">
+                        <h3>Recent Hires</h3>
+                        <a href="#" id="view-all-trips">View All</a>
+                    </div>
+                    <div id="recent-trips-list" class="trip-list">
+                        <!-- Trips will be injected here -->
+                        <div class="empty-state">
+                            <i data-lucide="map-pin"></i>
+                            <p>No hires yet today. Start your first journey!</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- History Tab -->
+            <section id="history" class="page">
+                <div class="section-header">
+                    <h2>Hire History</h2>
+                    <div class="filter-bar">
+                        <button class="filter-chip active">All</button>
+                        <button class="filter-chip">Today</button>
+                        <button class="filter-chip">Week</button>
+                    </div>
+                </div>
+                <div id="full-history-list" class="trip-list scrollable">
+                    <!-- Full history injected here -->
+                </div>
+            </section>
+
+            <!-- Stats Tab -->
+            <section id="stats" class="page">
+                <div class="section-header">
+                    <h2>Analytics</h2>
+                </div>
+                <div class="chart-container">
+                    <canvas id="incomeChart"></canvas>
+                </div>
+                <div class="summary-cards">
+                    <div class="summary-card">
+                        <span>Monthly Profit</span>
+                        <h4 id="weekly-profit">Rs. 0</h4>
+                    </div>
+                    <div class="summary-card">
+                        <span>Avg. Fare</span>
+                        <h4 id="avg-fare">Rs. 0</h4>
+                    </div>
+                </div>
+
+                <div class="expense-section" style="margin-top: 25px;">
+                    <div class="section-header">
+                        <h3>Expenses</h3>
+                        <button id="add-expense-btn" class="btn-sm"><i data-lucide="plus"></i> Add</button>
+                    </div>
+                    <div id="expense-list" class="expense-list">
+                        <!-- Expenses injected here -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- Settings Tab -->
+            <section id="settings" class="page">
+                <div class="section-header">
+                    <h2>Settings & Operations</h2>
+                </div>
+                <div class="settings-list">
+                    <div class="settings-card danger">
+                        <div class="s-info">
+                            <h4>Day End Process</h4>
+                            <p>Close today's session and save summary.</p>
+                        </div>
+                        <button id="day-end-btn" class="btn-day-end">Close Day</button>
+                    </div>
+                </div>
+                <div id="day-end-history" class="day-end-history-list" style="margin-top: 25px;">
+                    <h3>Day End Logs</h3>
+                    <div id="logs-container"></div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Navigation -->
+        <nav class="bottom-nav">
+            <button class="nav-item active" data-target="dashboard">
+                <i data-lucide="home"></i>
+                <span>Home</span>
+            </button>
+            <button class="nav-item" data-target="history">
+                <i data-lucide="history"></i>
+                <span>History</span>
+            </button>
+            <button class="nav-item" data-target="stats">
+                <i data-lucide="pie-chart"></i>
+                <span>Stats</span>
+            </button>
+            <button class="nav-item" data-target="settings">
+                <i data-lucide="settings"></i>
+                <span>Settings</span>
+            </button>
+        </nav>
+
+        <!-- Modals -->
+        <div id="trip-modal" class="modal">
+            <div class="modal-content">
+                <div class="drag-handle"></div>
+                <h3>New Hire Details</h3>
+                <form id="trip-form">
+                    <div class="input-group">
+                        <label>Pickup Location</label>
+                        <input type="text" id="pickup" placeholder="e.g. Maharagama" required>
+                    </div>
+                    <div class="input-group">
+                        <label>Destination</label>
+                        <input type="text" id="destination" placeholder="e.g. Kottawa" required>
+                    </div>
+                    <div class="input-row">
+                        <div class="input-group">
+                            <label>Fare (Rs.)</label>
+                            <input type="number" id="fare" placeholder="0.00" required>
+                        </div>
+                        <div class="input-group">
+                            <label>Distance (km)</label>
+                            <input type="number" id="distance" step="0.1" placeholder="0.0">
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <label>Payment Method</label>
+                        <div class="payment-selector">
+                            <label class="radio-card">
+                                <input type="radio" name="payment" value="cash" checked>
+                                <span>Cash</span>
+                            </label>
+                            <label class="radio-card">
+                                <input type="radio" name="payment" value="card">
+                                <span>Card/Online</span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="modal-actions">
+                        <button type="button" class="btn-secondary close-modal">Cancel</button>
+                        <button type="submit" class="btn-primary">Save Hire</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Expense Modal -->
+        <div id="expense-modal" class="modal">
+            <div class="modal-content">
+                <div class="drag-handle"></div>
+                <h3>Record Expense</h3>
+                <form id="expense-form">
+                    <div class="input-group">
+                        <label>Expense Type</label>
+                        <select id="expense-type" class="custom-select">
+                            <option value="Fuel">Fuel</option>
+                            <option value="Repair">Repair / Service</option>
+                            <option value="Lease">Lease Payment</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>Amount (Rs.)</label>
+                        <input type="number" id="expense-amount" placeholder="0.00" required>
+                    </div>
+                    <div class="input-group">
+                        <label>Note (Optional)</label>
+                        <input type="text" id="expense-note" placeholder="e.g. full tank">
+                    </div>
+                    <div class="modal-actions">
+                        <button type="button" class="btn-secondary close-expense-modal">Cancel</button>
+                        <button type="submit" class="btn-primary">Save Expense</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Meter Screen (Overlay) -->
+        <div id="meter-screen" class="meter-overlay">
+            <div class="meter-content-full">
+                <div class="meter-header">
+                    <div class="gps-status"><span class="dot"></span> GPS Live</div>
+                    <button id="close-meter" class="icon-btn"><i data-lucide="x"></i></button>
+                </div>
+                <div class="meter-main">
+                    <div id="meter-map" class="meter-map-container"></div>
+                    <div class="meter-display">
+                        <span class="currency">Rs.</span>
+                        <h1 id="live-fare">0.00</h1>
+                        <p id="meter-status-text">Trip in progress...</p>
+                    </div>
+                    <div class="meter-stats">
+                        <div class="m-stat">
+                            <span class="label">Distance</span>
+                            <h2 id="live-distance">0.0 <small>km</small></h2>
+                        </div>
+                        <div class="m-stat">
+                            <span class="label">Duration</span>
+                            <h2 id="live-duration">00:00</h2>
+                        </div>
+                    </div>
+                </div>
+                <div class="meter-actions-row">
+                    <button id="stop-meter-btn" class="btn-stop">Finish Trip</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Day End Summary Modal -->
+        <div id="day-end-modal" class="modal">
+            <div class="modal-content">
+                <div class="drag-handle"></div>
+                <div class="success-icon"><i data-lucide="check-circle"></i></div>
+                <h3>Day End Summary</h3>
+                <div class="day-summary-details">
+                    <div class="summary-row"><span>Total Hires:</span> <strong id="sum-hires">0</strong></div>
+                    <div class="summary-row"><span>Gross Income:</span> <strong id="sum-income">Rs. 0</strong></div>
+                    <div class="summary-row"><span>Total Expenses:</span> <strong id="sum-expenses">Rs. 0</strong></div>
+                    <hr>
+                    <div class="summary-row total"><span>Net Profit:</span> <strong id="sum-profit">Rs. 0</strong></div>
+                </div>
+                <div class="modal-actions">
+                    <button class="btn-primary close-day-modal" style="grid-column: span 2;">Done for Today</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+    </script>
+</body>
+
+</html>
